@@ -9012,3 +9012,123 @@ The results support continuing to improve the neural model's ability to learn fr
 ### Status
 
 **Experiment 085 complete.** All ten validation checks passed. Neural context 2 reached 13,964/44,045 correct held-out predictions (31.70%), compared with 27.16% for neural context 1 and 44.18% for the count-based context-2 model.
+
+## Experiment 086 — Neural Two-Character Training Duration
+
+Does training the neural two-character character model longer improve next-character prediction on held-out text?
+
+### Setup
+
+The experiment uses the locally prepared text from Experiment 082: Chapters I–VIII of *Alice's Adventures in Wonderland* for training and Chapters IX–XII for held-out evaluation.
+
+This experiment continues the neural context-2 model from Experiment 085. It uses the same vocabulary, training data, held-out data, target positions, architecture, learning rate, and initialization seed.
+
+The network receives two preceding characters as concatenated one-hot vectors, producing 140 input values for a vocabulary of 70 characters. It uses a 24-neuron ReLU hidden layer and 70 output scores.
+
+The model uses softmax, cross-entropy, full-batch gradient descent, a learning rate of 0.5, and initialization seed 8502.
+
+Training runs continuously for 800 epochs. The same network is evaluated after epochs 200, 400, 600, and 800. No restart or reinitialization occurs between checkpoints.
+
+Each checkpoint records training loss, training accuracy, held-out loss, and held-out accuracy. Evaluation occurs after the weight update at each checkpoint.
+
+The experiment also evaluates a most-common-character baseline and count-based context-1 and context-2 models as reference points.
+
+### Tests
+
+Thirteen validation checks passed:
+
+1. Training and held-out data are present.
+2. All held-out characters exist in the training vocabulary.
+3. Both count models use the same training targets.
+4. Target totals match paragraph-local counting.
+5. Softmax probabilities sum to one.
+6. Two-character backpropagation matches a numerical finite-difference gradient.
+7. All trained parameters remain finite.
+8. Training cross-entropy decreases through epoch 800.
+9. All four training checkpoints are evaluated.
+10. Every checkpoint evaluates all held-out targets.
+11. The epoch-200 result reproduces Experiment 085.
+12. Final neural predictions are valid probability distributions.
+13. Both count models evaluate every held-out target.
+
+The two-character gradient check produced matching analytic and numerical values of approximately -0.0309488.
+
+The epoch-200 checkpoint reproduced Experiment 085's 13,964/44,045 correct held-out predictions (31.70%).
+
+### Results
+
+The vocabulary contains 70 entries, including the unknown token.
+
+| Measurement | Result |
+|---|---:|
+| Training targets | 95,459 |
+| Held-out targets | 44,045 |
+| Distinct training contexts, context 2 | 1,009 |
+| Hidden neurons | 24 |
+| Input values | 140 |
+| Training epochs | 800 |
+| Checkpoints | 200, 400, 600, 800 |
+| Learning rate | 0.5 |
+| Initialization seed | 8502 |
+| Initial training cross-entropy | 4.2615 |
+
+| Epoch | Training loss | Training accuracy | Held-out loss | Held-out correct | Held-out accuracy |
+|---:|---:|---:|---:|---:|---:|
+| 200 | 2.5823 | 31.57% | 2.6117 | 13,964/44,045 | 31.70% |
+| 400 | 2.4178 | 35.63% | 2.4535 | 15,587/44,045 | 35.39% |
+| 600 | 2.3358 | 36.32% | 2.3757 | 15,869/44,045 | 36.03% |
+| 800 | 2.2767 | 36.60% | 2.3195 | 15,884/44,045 | 36.06% |
+
+Held-out reference results:
+
+| Model | Correct held-out predictions | Accuracy |
+|---|---:|---:|
+| Most-common-character baseline | 7,846/44,045 | 17.81% |
+| Count-based context 1 | 13,498/44,045 | 30.65% |
+| Count-based context 2 with backoff | 19,460/44,045 | 44.18% |
+
+### Findings
+
+**1. Longer training improved held-out accuracy.**
+
+The neural context-2 model increased from 31.70% held-out accuracy at epoch 200 to 36.06% at epoch 800. This is an improvement of 4.36 percentage points.
+
+**2. Accuracy gains slowed after epoch 600.**
+
+Held-out accuracy increased from 36.03% at epoch 600 to 36.06% at epoch 800. The improvement over this final 200-epoch interval was small.
+
+**3. Held-out cross-entropy continued decreasing.**
+
+Held-out loss fell from 2.6117 at epoch 200 to 2.3195 at epoch 800. Training loss also continued decreasing. No evidence of overfitting appeared in these four checkpoints.
+
+**4. The count-based context-2 model remained stronger.**
+
+The neural model reached 36.06%, while the count-based context-2 model achieved 44.18%. Directly counting observed character-pair transitions remained a stronger reference on this dataset.
+
+**5. The neural model benefited from additional training.**
+
+The results show that the neural context-2 model had not reached its best measured held-out accuracy after 200 epochs. Training longer improved its predictions, although the gains diminished.
+
+### Limitations
+
+The model uses one small hidden layer and one random initialization. The experiment does not compare multiple seeds or different learning rates.
+
+The dataset consists of later chapters of one book, so the results do not establish performance on unrelated text.
+
+The experiment measures next-character prediction, not semantic understanding or general language comprehension.
+
+The count-based models have direct access to observed context frequencies and remain strong reference models.
+
+### Conclusion
+
+Experiment 086 found that extending training of the neural two-character model from 200 to 800 epochs improved held-out accuracy from 31.70% to 36.06%.
+
+Held-out cross-entropy continued to decrease through epoch 800, while accuracy gains slowed considerably after epoch 600. No overfitting was observed in the measured checkpoints.
+
+The count-based context-2 model remained ahead at 44.18%.
+
+The results support continued investigation of neural training and model design, while showing that simply training longer does not yet close the gap with the count-based reference.
+
+### Status
+
+**Experiment 086 complete.** All thirteen validation checks passed. The final held-out result was 15,884/44,045 correct predictions (36.06%), compared with 13,964/44,045 (31.70%) at epoch 200. The count-based context-2 reference achieved 44.18%.

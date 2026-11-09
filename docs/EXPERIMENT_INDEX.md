@@ -120,6 +120,7 @@ Begin building the components Larry needs to learn from text.
 - [083 — Neural Character Language Model](../experiments/083_neural_character_model/) — Trains a 24-neuron ReLU network with softmax, cross-entropy, backpropagation, and gradient descent. Reached 26.98% held-out accuracy versus 30.64% for the count-based context-1 model. Gradient check passed.
 - [084 — Neural Training Duration](../experiments/084_neural_training_duration/) — Compares neural-model performance at 200, 400, 600, and 800 epochs. Held-out accuracy rose from 26.98% to 29.49%; the count-based context-1 model remained ahead at 30.64%.
 - [085 — Neural Two-Character Context](../experiments/085_neural_two_character_context/) — Compares neural next-character models using one- and two-character inputs. Neural context 2 reached 31.70% held-out accuracy, beating count-based context 1 (30.65%) but trailing count-based context 2 (44.18%).
+- [086 — Neural Two-Character Training Duration](../experiments/086_neural_two_character_training_duration/) — Extends the neural two-character model from 200 to 800 epochs. Held-out accuracy improved from 31.70% to 36.06%; the count-based context-2 model remained ahead at 44.18%.
 
 ## How to Use This Index
 
