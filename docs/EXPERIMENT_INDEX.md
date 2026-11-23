@@ -4,7 +4,7 @@ This index links to the numbered experiments in LARRY-AI. The sequence records t
 
 For detailed methods, results, limitations, and conclusions, see the [Project Journal](PROJECT_JOURNAL.md).
 
-**Total: 77 numbered experiments.**
+**Total: 87 numbered experiments.**
 
 ## Phase 1 — Neural-Network Foundations
 

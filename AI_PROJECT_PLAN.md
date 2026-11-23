@@ -1,20 +1,158 @@
-# AI From Scratch — Project Plan
+# LARRY-AI — Project Vision and Development Plan
 
 ## Project Vision
 
-Build a genuinely self-owned AI system from the ground up.
+Build a locally operated AI system that I own, understand, and can progressively develop.
 
-The goal is to understand the technology deeply and progressively build an AI system with its own model, training process, memory, tools, and surrounding architecture.
+The goal extends beyond building a language model that predicts text. I want to develop a system that can learn from information and experiences, remember useful things, reason about different perspectives, form and revise beliefs, and develop a recognizable personality over time.
+
+The long-term goal is Larry: a coherent AI system with its own language model, memory, reasoning, personality, perspective, self-model, and controlled ability to take action.
+
+This is an engineering and research goal. Developing consistent personality, beliefs, memory, and self-modeling does not establish consciousness or subjective experience.
 
 ## Core Principles
 
 1. Learn while building.
-2. Build in small, understandable pieces.
-3. Understand the mathematics behind the important systems.
-4. Prefer my own implementations when practical.
+2. Build understandable components before combining them.
+3. Understand the mathematics behind important systems.
+4. Prefer original implementations when practical.
 5. Clearly identify borrowed open-source components.
-6. Design for local operation and ownership.
+6. Design for local operation, privacy, and ownership.
 7. Document experiments, failures, decisions, and discoveries.
+8. Preserve evidence and distinguish results from hypotheses.
+9. Keep important memories, beliefs, and behavioral changes inspectable.
+10. Build systems that can be tested, improved, and rolled back.
+
+## Architectural Goals
+
+### 1. Learning and Language
+
+Develop a model that can learn patterns from diverse information, understand language, process longer sequences, and generate useful responses.
+
+### 2. Memory and Experience
+
+Develop different forms of memory:
+
+- Working memory for the current task and context.
+- Episodic memory for conversations and experiences.
+- Semantic memory for knowledge and information.
+- Procedural memory for learned methods and ways of completing tasks.
+
+Memory should be persistent, searchable, and capable of being updated. Larry should be able to use relevant past experiences when handling new situations.
+
+### 3. Knowledge and Beliefs
+
+Give Larry a way to represent what he currently believes and why.
+
+Beliefs should be associated with supporting evidence, sources, confidence, uncertainty, and relevant alternative explanations.
+
+Larry should be able to reconsider or revise beliefs when new evidence warrants it.
+
+### 4. Perspective and Reasoning
+
+Develop the ability to examine problems from multiple viewpoints.
+
+Larry should distinguish between understanding a perspective and agreeing with it. He should evaluate arguments, identify assumptions, compare evidence, and recognize uncertainty.
+
+### 5. Personality and Identity
+
+Develop a recognizable personality that can become more distinct through accumulated experiences.
+
+Personality may include communication habits, interests, preferences, curiosity, humor, and characteristic ways of approaching problems.
+
+Some foundational principles will be explicitly established. Other characteristics should be allowed to develop through experience.
+
+Personality changes should be recorded and inspectable rather than being arbitrary or unexplained.
+
+### 6. Reflection and Self-Model
+
+Develop the ability to evaluate previous decisions, identify mistakes, recognize patterns in behavior, and understand capabilities and limitations.
+
+The self-model should represent what Larry can do, what he struggles with, what he has learned, and where he needs improvement.
+
+Reflection should be capable of proposing changes, but important changes should be testable and reversible.
+
+### 7. Goals, Planning, and Agency
+
+Develop systems for identifying objectives, breaking them into steps, planning, evaluating results, and learning from outcomes.
+
+Larry should eventually be able to use tools and take controlled actions. Permissions and safeguards must remain separate from the personality and learning systems.
+
+## Development Roadmap
+
+### Phase 0 — Foundations
+
+Project structure, documentation, version control, development environment, and reproducible experiments.
+
+### Phase 1 — First Learning Systems
+
+Build small systems that learn from data and establish the basic mathematics of machine learning.
+
+### Phase 2 — Neural Network Foundations
+
+Neurons, layers, weights, activation functions, loss, gradients, backpropagation, initialization, and optimization.
+
+### Phase 3 — Language Foundations
+
+Tokenization, vocabulary, embeddings, sequence prediction, and basic language modeling.
+
+Experiments 078–087 establish the beginning of this phase.
+
+### Phase 4 — Broader Learning Data
+
+Build a reusable local data pipeline.
+
+Collect diverse, legally usable material. Track provenance, licensing, attribution, cleaning, duplicates, and document-level training, validation, and test splits.
+
+The goal is to move beyond relying on a single book or writing style.
+
+### Phase 5 — Sequence Learning and Model Architecture
+
+Progress beyond fixed two-character context windows.
+
+Study longer sequences, alternative tokenization methods, recurrent approaches, attention, and Transformer architecture.
+
+Implement important components from scratch where practical.
+
+### Phase 6 — Language Model Development
+
+Train and evaluate increasingly capable local language models using reproducible datasets and experiments.
+
+Understand what the model learns, where it succeeds, and where it fails.
+
+### Phase 7 — Memory and Experience
+
+Develop working, episodic, semantic, and procedural memory.
+
+Connect memory retrieval to the model so past experiences can inform future responses and decisions.
+
+### Phase 8 — Knowledge, Beliefs, and Perspective
+
+Develop structured knowledge and evidence-based belief representation.
+
+Investigate uncertainty, conflicting information, viewpoint comparison, and belief revision.
+
+### Phase 9 — Reflection, Self-Model, and Personality
+
+Develop self-evaluation, reflection, and a persistent representation of Larry's capabilities and history.
+
+Explore how recognizable personality characteristics and preferences can develop through accumulated experience.
+
+### Phase 10 — Reasoning, Goals, and Planning
+
+Develop increasingly capable multi-step reasoning, task decomposition, goal management, and evaluation of outcomes.
+
+### Phase 11 — Tools and Controlled Agency
+
+Add controlled access to files, terminal operations, external information, and other useful capabilities.
+
+Develop permission systems, safety checks, and action tracking.
+
+### Phase 12 — Integrated Larry
+
+Combine the model and surrounding cognitive systems into one coherent, locally operated AI assistant.
+
+Continue improving its learning, memory, reasoning, personality, perspective, and capabilities through research and experimentation.
 
 ## Development Philosophy
 
@@ -22,44 +160,16 @@ I do not begin with a giant codebase.
 
 I build:
 
-understand → implement → test → break → investigate → improve → document
+Understand → Implement → Test → Investigate → Improve → Document
 
-The first systems may be extremely small. Their purpose is understanding.
+Each experiment should answer a question, establish evidence, and contribute to the larger project.
 
-## Planned Learning Path
-
-### Phase 0 — Foundation
-Project structure, documentation, version control, and development environment.
-
-### Phase 1 — First Learning System
-Build a tiny model that learns from data.
-
-### Phase 2 — Neural Network Foundations
-Weights, layers, activation functions, loss, gradients, backpropagation, and optimization.
-
-### Phase 3 — Language Foundations
-Tokens, vocabulary, embeddings, sequence prediction, and language modeling.
-
-### Phase 4 — Transformer Foundations
-Attention and transformer architecture.
-
-### Phase 5 — Language Model
-Develop and train an increasingly capable model using data I can legally use and understand.
-
-### Phase 6 — Memory
-Working memory, long-term memory, retrieval, and persistence.
-
-### Phase 7 — Reasoning and Planning
-Explore architectures for multi-step reasoning and task planning.
-
-### Phase 8 — Tools
-Files, terminal, computer interaction, and other controlled capabilities.
-
-### Phase 9 — Full System
-Combine the model and surrounding systems into one coherent AI.
+I will distinguish between what has been demonstrated, what is a promising hypothesis, and what remains an unsolved goal.
 
 ## Important
 
-This plan is not a contract.
+This roadmap is not a contract.
 
-As I learn, I can change the architecture, reorder phases, remove ideas, and develop better approaches.
+As I learn, I can change the architecture, reorder phases, replace approaches, and develop better ideas.
+
+The purpose is to provide a long-term direction without preventing discoveries along the way.
