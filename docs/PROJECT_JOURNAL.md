@@ -9132,3 +9132,169 @@ The results support continued investigation of neural training and model design,
 ### Status
 
 **Experiment 086 complete.** All thirteen validation checks passed. The final held-out result was 15,884/44,045 correct predictions (36.06%), compared with 13,964/44,045 (31.70%) at epoch 200. The count-based context-2 reference achieved 44.18%.
+
+## Experiment 087 — Shared Character Embeddings
+
+Does a shared learned character embedding table improve neural next-character prediction compared with concatenated one-hot character inputs?
+
+### Setup
+
+The experiment uses the locally prepared text from Experiment 082: Chapters I–VIII of *Alice's Adventures in Wonderland* for training and Chapters IX–XII for held-out evaluation.
+
+Both architectures use the same 70-character vocabulary, two-character contexts, training targets, held-out targets, 24-neuron ReLU hidden layer, 70 output scores, softmax, cross-entropy, full-batch gradient descent, 200 epochs, and learning rate of 0.5.
+
+The one-hot model concatenates two 70-dimensional one-hot vectors, producing 140 inputs.
+
+The shared embedding model maps each character ID to a learned 24-dimensional vector. The same embedding table is used at both context positions. The two vectors are concatenated into 48 inputs.
+
+The embedding table is trained jointly with the neural network. Gradients from both context positions accumulate into the corresponding shared character vectors.
+
+Five independent deterministic initializations are evaluated for each architecture. The first one-hot run uses seed 8502. The first embedding run uses embedding seed 8701 and network seed 8702, preserving the previously tested single-run configurations.
+
+The remaining runs use separate deterministic seeds. Each model trains for 200 epochs.
+
+### Tests
+
+Seventeen validation checks passed:
+
+1. Training and held-out data are present.
+2. All held-out characters exist in the training vocabulary.
+3. Both count models use the same training targets.
+4. Target totals match paragraph-local counting.
+5. Five independent seed configurations are defined.
+6. Softmax probabilities sum to one.
+7. One-hot two-character backpropagation matches a numerical gradient.
+8. Shared embedding backpropagation matches a numerical gradient.
+9. Both architectures use consistent parameter counts across their runs.
+10. The shared embedding architecture uses fewer trainable parameters.
+11. All ten models reduce training cross-entropy.
+12. All ten models evaluate every held-out target.
+13. All ten models retain finite parameters.
+14. All ten models produce valid probability distributions.
+15. The first one-hot run reproduces Experiment 085.
+16. The first embedding run reproduces the initial Experiment 087 result.
+17. Both count models evaluate every held-out target.
+
+The one-hot gradient check produced matching analytic and numerical values of approximately -0.150731.
+
+The shared embedding gradient check produced matching analytic and numerical values of approximately 0.54435.
+
+Before integration, the standalone embedding component also passed seven tests covering deterministic initialization, lookup, gradient accumulation, updates, gradient reset, input validation, and finite parameters. A separate finite-difference test using the same token in both context positions produced matching gradients of approximately 0.0905083975.
+
+### Results
+
+The vocabulary contains 70 entries, including the unknown token.
+
+| Measurement | Result |
+|---|---:|
+| Training targets | 95,459 |
+| Held-out targets | 44,045 |
+| Distinct training contexts, context 2 | 1,009 |
+| Embedding dimensions | 24 |
+| Hidden neurons | 24 |
+| One-hot input dimensions | 140 |
+| Embedding model input dimensions | 48 |
+| Output characters | 70 |
+| Epochs per run | 200 |
+| Learning rate | 0.5 |
+| Initializations per architecture | 5 |
+
+Trainable parameter counts:
+
+| Architecture | Parameters |
+|---|---:|
+| One-hot context 2 | 5,134 |
+| Shared embedding context 2 | 4,606 |
+
+The shared embedding architecture uses approximately 10.3% fewer trainable parameters.
+
+Individual held-out results:
+
+| One-hot seed | Correct predictions | Accuracy | Held-out loss |
+|---:|---:|---:|---:|
+| 8502 | 13,964/44,045 | 31.70% | 2.6117 |
+| 8503 | 13,586/44,045 | 30.85% | 2.6178 |
+| 8504 | 13,743/44,045 | 31.20% | 2.6094 |
+| 8505 | 13,567/44,045 | 30.80% | 2.6401 |
+| 8506 | 13,604/44,045 | 30.89% | 2.6077 |
+
+| Embedding seed | Network seed | Correct predictions | Accuracy | Held-out loss |
+|---:|---:|---:|---:|---:|
+| 8701 | 8702 | 15,132/44,045 | 34.36% | 2.4731 |
+| 8703 | 8704 | 14,812/44,045 | 33.63% | 2.4816 |
+| 8705 | 8706 | 14,883/44,045 | 33.79% | 2.4784 |
+| 8707 | 8708 | 15,267/44,045 | 34.66% | 2.4684 |
+| 8709 | 8710 | 15,417/44,045 | 35.00% | 2.4768 |
+
+Five-run summary using sample standard deviation:
+
+| Measurement | One-hot | Shared embeddings |
+|---|---:|---:|
+| Mean held-out accuracy | 31.09% | 34.29% |
+| Accuracy standard deviation | 0.38% | 0.58% |
+| Mean held-out loss | 2.6173 | 2.4757 |
+| Loss standard deviation | 0.0133 | 0.0051 |
+
+The mean held-out accuracy difference was +3.20 percentage points in favor of shared embeddings.
+
+Held-out reference models:
+
+| Model | Accuracy |
+|---|---:|
+| Most-common-character baseline | 17.81% |
+| Count-based context 1 | 30.65% |
+| Count-based context 2 with backoff | 44.18% |
+
+Every shared embedding run outperformed every one-hot run in this five-run comparison. The lowest embedding accuracy was 33.63%; the highest one-hot accuracy was 31.70%.
+
+### Findings
+
+**1. Shared embeddings improved held-out accuracy across all five tested initializations.**
+
+The shared embedding model achieved 34.29% average accuracy compared with 31.09% for the one-hot model. This is a mean improvement of 3.20 percentage points.
+
+**2. Shared embeddings reduced the number of trainable parameters.**
+
+The embedding architecture used 4,606 parameters compared with 5,134 for the one-hot architecture, approximately 10.3% fewer parameters.
+
+**3. Shared embeddings produced lower held-out cross-entropy.**
+
+Mean held-out loss was 2.4757 for shared embeddings and 2.6173 for one-hot inputs. The lower loss indicates that the embedding model assigned better overall probabilities to the correct next characters on this evaluation set.
+
+**4. The improvement was consistent across the five tested initializations.**
+
+Every embedding run outperformed every one-hot run in this experiment. This provides stronger evidence than the initial single-run comparison.
+
+**5. The count-based context-2 model remained stronger.**
+
+The shared embedding model averaged 34.29% accuracy, while count-based context 2 achieved 44.18%. The neural model still has substantial room for improvement.
+
+**6. Shared character representations are a promising reusable building block.**
+
+The same learned character vector can be used in either context position. The successful numerical gradient checks support the implementation of gradient accumulation through shared embeddings.
+
+### Limitations
+
+Only five initializations per architecture were evaluated. This is a small comparison and does not establish universal superiority.
+
+Both models use one small hidden layer, one fixed two-character context, and 200 training epochs. Other embedding dimensions, architectures, learning rates, and context lengths have not been evaluated.
+
+The evaluation data consists of later chapters of one book. Results do not establish performance on unrelated or broader language datasets.
+
+The experiment measures next-character prediction, not semantic understanding or coherent long-form generation.
+
+The count-based context-2 model remains a stronger reference on this dataset.
+
+### Conclusion
+
+Experiment 087 found that a shared character embedding architecture improved average held-out accuracy from 31.09% to 34.29% across five independent initializations.
+
+It also reduced trainable parameters from 5,134 to 4,606 and produced lower average held-out cross-entropy.
+
+Every shared embedding run outperformed every one-hot run in this comparison. The results support retaining shared embeddings as a preferred direction for further language-model development.
+
+The count-based context-2 reference remained ahead at 44.18%. Further experiments should investigate larger and more varied datasets, longer context, and sequence-based architectures.
+
+### Status
+
+**Experiment 087 complete.** All seventeen validation checks passed. Shared character embeddings achieved 34.29% average held-out accuracy across five initializations, compared with 31.09% for the one-hot baseline. The shared embedding architecture used approximately 10.3% fewer trainable parameters. The results are promising but limited to this dataset and these configurations.

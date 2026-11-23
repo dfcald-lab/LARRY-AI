@@ -121,6 +121,7 @@ Begin building the components Larry needs to learn from text.
 - [084 — Neural Training Duration](../experiments/084_neural_training_duration/) — Compares neural-model performance at 200, 400, 600, and 800 epochs. Held-out accuracy rose from 26.98% to 29.49%; the count-based context-1 model remained ahead at 30.64%.
 - [085 — Neural Two-Character Context](../experiments/085_neural_two_character_context/) — Compares neural next-character models using one- and two-character inputs. Neural context 2 reached 31.70% held-out accuracy, beating count-based context 1 (30.65%) but trailing count-based context 2 (44.18%).
 - [086 — Neural Two-Character Training Duration](../experiments/086_neural_two_character_training_duration/) — Extends the neural two-character model from 200 to 800 epochs. Held-out accuracy improved from 31.70% to 36.06%; the count-based context-2 model remained ahead at 44.18%.
+- [087 — Shared Character Embeddings](../experiments/087_shared_character_embeddings/) — Compares shared learned character embeddings with two-character one-hot inputs across five initializations per architecture. Shared embeddings averaged 34.29% held-out accuracy versus 31.09% for one-hot inputs, using approximately 10.3% fewer parameters.
 
 ## How to Use This Index
 
