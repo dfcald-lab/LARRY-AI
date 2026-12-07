@@ -32,7 +32,7 @@ These are long-term development goals, not claims that the system will become co
 
 - `AI_PROJECT_PLAN.md` — long-term vision and development roadmap
 - `docs/PROJECT_JOURNAL.md` — detailed research history and results
-- `docs/EXPERIMENT_INDEX.md` — index of all 88 experiments
+- `docs/EXPERIMENT_INDEX.md` — index of all 90 experiments
 - `src/` — reusable neural-network components
 - `experiments/` — numbered experiments and research scripts
 - `data/` — local datasets and processed training material
@@ -41,7 +41,7 @@ These are long-term development goals, not claims that the system will become co
 
 Experiments 001–077 investigate neural-network foundations, representation, optimization, gradients, and training dynamics.
 
-Experiments 078–088 begin the language-learning work:
+Experiments 078–090 begin the language-learning work:
 
 - Character tokenization and vocabulary.
 - Count-based character language models.
@@ -49,12 +49,18 @@ Experiments 078–088 begin the language-learning work:
 - Context length and training duration.
 - Shared learned character embeddings.
 - Multi-document text extraction, structured attribution, licensing, and source provenance.
+- Document-aware training, validation, and test splitting.
+- Multi-document count-based language-model evaluation.
 
 Experiment 087 compared shared learned character embeddings against two-character one-hot inputs across five initializations per architecture. The embedding approach averaged 34.29% held-out accuracy versus 31.09% for one-hot inputs, with approximately 10.3% fewer parameters.
 
 Experiment 088 established a local multi-document corpus pipeline. It extracted nine works into 148 sections and 1,816,319 words while preserving source provenance, licensing, document structure, and contributor attribution. The corpus passed extraction and independent integrity checks. The raw and processed data remain local; no model training has occurred yet.
 
-The next step is to design document-aware training, validation, and test splits, investigate corpus balance, and prepare a controlled training dataset before training on the new material.
+Experiment 089 created a reproducible section-aware 80/10/10 split and measured tokenizer coverage and more than 10.1 million usable two-character prediction windows. The split keeps complete sections together and the vocabulary is built from training data only. No model training has occurred on this corpus yet.
+
+Experiment 090 established the first multi-document count-based baseline. Its context-2 model with backoff achieved 41.937% combined test accuracy and a 40.80% unweighted average across nine books, beating context-1 on every book. These results provide a reference for the first neural model trained on the broader corpus.
+
+The next step is to train a controlled multi-document neural character model using the same vocabulary, section splits, and prediction windows, then compare it directly against the count-based baseline. No neural model has been trained on this corpus yet.
 
 ## Development
 

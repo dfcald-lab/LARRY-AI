@@ -4,7 +4,7 @@ This index links to the numbered experiments in LARRY-AI. The sequence records t
 
 For detailed methods, results, limitations, and conclusions, see the [Project Journal](PROJECT_JOURNAL.md).
 
-**Total: 88 numbered experiments.**
+**Total: 90 numbered experiments.**
 
 ## Phase 1 — Neural-Network Foundations
 
@@ -123,6 +123,8 @@ Begin building the components Larry needs to learn from text.
 - [086 — Neural Two-Character Training Duration](../experiments/086_neural_two_character_training_duration/) — Extends the neural two-character model from 200 to 800 epochs. Held-out accuracy improved from 31.70% to 36.06%; the count-based context-2 model remained ahead at 44.18%.
 - [087 — Shared Character Embeddings](../experiments/087_shared_character_embeddings/) — Compares shared learned character embeddings with two-character one-hot inputs across five initializations per architecture. Shared embeddings averaged 34.29% held-out accuracy versus 31.09% for one-hot inputs, using approximately 10.3% fewer parameters.
 - [088 — Multi-Document Corpus](../experiments/088_multi_document_corpus/) — Extracts nine Standard Ebooks works into 148 sections and 24,304 structured text blocks (1,816,319 words). Preserves dialogue speakers, contributor roles, source commits, licensing, and hashes. Extraction and independent integrity checks passed. Corpus data remains local; training splits and model training have not yet been performed.
+- [089 — Document-Aware Corpus Splits](../experiments/089_document_aware_splits/) — Assigns complete sections from nine works to reproducible 80/10/10 training, validation, and test splits. Reuses the Experiment 078 character tokenizer, records Unicode coverage, and audits more than 10.1 million two-character prediction windows. No model training performed.
+- [090 — Multi-Document Count Baseline](../experiments/090_multi_document_count_baseline/) — Establishes global, context-1, and context-2 character prediction references using training data only. Context-2 with backoff achieved 41.937% combined test accuracy and 40.80% unweighted average accuracy across nine books, outperforming context-1 on every book.
 
 ## How to Use This Index
 

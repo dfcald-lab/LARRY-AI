@@ -9506,3 +9506,360 @@ The next step is to design document-aware training, validation, and test splits,
 ### Status
 
 **Experiment 088 complete.** All built-in extraction and metadata checks passed. The independent integrity audit verified all nine documents, 24,304 source hash comparisons, processed text hashes, license records, and corpus counts. The catalog uses schema version 1.1 and preserves 68 creator/contributor records with 143 role assignments. The raw and processed corpus remains local and is not committed to Git.
+
+
+## Experiment 089 — Document-Aware Corpus Splits
+
+How can the multi-document corpus be divided into training, validation, and test sets while keeping complete source sections together and preventing text leakage across the splits?
+
+### Objective
+
+Build a reproducible, document-aware splitting pipeline for the corpus prepared in Experiment 088.
+
+The experiment assigns complete EPUB sections to training, validation, or test. It also investigates whether the existing character tokenizer can represent the new corpus and measures how many two-character next-character prediction examples are available.
+
+No model training is performed in this experiment.
+
+### Split Design
+
+The split targets are:
+
+| Split | Target |
+|---|---:|
+| Training | 80% |
+| Validation | 10% |
+| Test | 10% |
+
+Sections are indivisible. A complete chapter or dialogue is assigned to exactly one split.
+
+Each source document is split independently. The experiment searches 100,000 seeded random assignments per document and retains the assignment minimizing the sum of squared relative errors from the target word proportions.
+
+| Setting | Value |
+|---|---|
+| Random seed | 8901 |
+| Trials per document | 100,000 |
+| Grouping unit | Complete EPUB section |
+| Documents | 9 |
+| Sections | 148 |
+
+Every document must appear in all three splits. This provides validation and test material from each of the nine works while keeping individual sections intact.
+
+### Results
+
+| Split | Sections | Words | Actual proportion |
+|---|---:|---:|---:|
+| Training | 110 | 1,448,192 | 79.73% |
+| Validation | 20 | 182,387 | 10.04% |
+| Test | 18 | 185,740 | 10.23% |
+| **Total** | **148** | **1,816,319** | **100%** |
+
+The assignment is close to the requested proportions overall. Individual documents differ because complete sections cannot be divided.
+
+For example, *On Liberty* has only five sections. Its resulting proportions are 71.2% training, 12.0% validation, and 16.8% test. This is an expected consequence of section-level grouping rather than a reason to split chapters into smaller pieces.
+
+### Reproducibility and Manifest
+
+The experiment creates:
+
+`data/processed/standard_ebooks/section_split_manifest.json`
+
+The manifest records:
+- Document and section assignments.
+- Source commits and content hashes.
+- The exact corpus catalog SHA-256.
+- Random seed and number of search trials.
+- Target proportions and assignment method.
+- Per-document and combined split statistics.
+- Evaluation scope and known limitations.
+
+The manifest uses schema version 1.1.
+
+Two identical runs produced the same manifest SHA-256:
+
+`3f8b4456abf1aa28a7e8d0f8f6b369aed820856fa1bfd885ef91be37ccfa565f`
+
+This confirms that the split output is byte-for-byte reproducible for the current source corpus and implementation.
+
+### Tokenizer Coverage
+
+The experiment reuses the `CharacterTokenizer` implemented in Experiment 078.
+
+The vocabulary is built exclusively from training text. Validation and test text do not contribute characters to the vocabulary.
+
+| Measurement | Result |
+|---|---:|
+| Known training characters | 257 |
+| Vocabulary size including UNK | 258 |
+| Training character coverage | 100.00000% |
+| Validation character coverage | 99.99990% |
+| Test character coverage | 99.99971% |
+
+Four occurrences of previously unseen characters were found outside the training vocabulary:
+
+- One Greek character in validation.
+- One Greek character in test.
+- Two double-prime symbols in test.
+
+The Greek characters occur in Plato's text. The double-prime symbols occur in a Darwin figure caption.
+
+These characters are preserved in the original text. They are not added to the vocabulary using validation or test data. They map to the existing unknown-token ID when encoded.
+
+### Prediction Window Availability
+
+The experiment measures two-character next-character prediction windows independently inside each extracted text block.
+
+A candidate window contains two preceding characters and one target character. A window is usable only when all three characters belong to the training vocabulary.
+
+The experiment never combines text blocks to create contexts. This prevents artificial transitions between unrelated paragraphs, dialogue turns, headings, or sections.
+
+| Split | Blocks | Candidate windows | Usable windows |
+|---|---:|---:|---:|
+| Training | 17,832 | 8,081,362 | 8,081,362 |
+| Validation | 3,948 | 1,016,510 | 1,016,507 |
+| Test | 2,524 | 1,038,809 | 1,038,801 |
+| **Total** | **24,304** | **10,136,681** | **10,136,670** |
+
+Eleven evaluation windows contain an unknown character in their two-character context or target and are excluded from the primary accuracy and loss measurements.
+
+The original text is not deleted or modified. Unknown-character occurrences and their effects on prediction windows remain recorded in the manifest.
+
+Eighty-five blocks are shorter than three characters and cannot produce a two-character-context prediction window.
+
+### Validation
+
+The experiment passed checks for:
+- All source documents and sections being present.
+- Section metadata and source hashes matching the catalog.
+- Valid block numbering within sections.
+- Every section being assigned exactly once.
+- No section appearing in multiple splits.
+- Every source document appearing in all three splits.
+- Combined word and section totals matching the manifest.
+- Vocabulary construction using training text only.
+- Character coverage and unknown-token accounting.
+- Prediction windows remaining inside individual text blocks.
+- Manifest totals matching the serialized output.
+- Manifest linkage to the exact source catalog hash.
+
+The complete split and tokenizer manifest was generated twice with identical SHA-256 hashes.
+
+### Findings
+
+**1. Complete-section splitting is practical for the current corpus.**
+
+The 148 sections can be allocated close to the desired 80/10/10 word proportions without separating chapters or dialogues.
+
+**2. The existing character tokenizer covers nearly all evaluation text.**
+
+The 257 known training characters cover 99.99990% of validation characters and 99.99971% of test characters.
+
+**3. Vocabulary construction must remain isolated from evaluation data.**
+
+The existing unknown-token behavior handles the four unseen occurrences without allowing validation or test material to influence training vocabulary.
+
+**4. The corpus provides more than ten million candidate context-2 prediction windows.**
+
+A total of 10,136,670 windows remain usable after excluding the eleven evaluation windows involving unknown characters.
+
+**5. Text boundaries are part of the training data design.**
+
+Keeping each extracted text block independent prevents contexts from crossing paragraph, dialogue, or heading boundaries.
+
+### Limitations
+
+Every source document appears in all three splits. This measures performance on unseen sections from works already represented in training.
+
+It does not measure generalization to completely unseen books, authors, or writing styles. A separate document-held-out evaluation will be needed as the corpus grows.
+
+The split is based on word counts, not semantic categories or balanced writing styles. Plato remains the largest source in every split.
+
+The character tokenizer represents individual Unicode characters, not words or subword units. It is a useful baseline but may not be the best long-term representation.
+
+The current prediction-window count does not measure model accuracy, comprehension, or generation quality.
+
+### Conclusion
+
+Experiment 089 established a deterministic, section-aware training, validation, and test split for the nine-document corpus.
+
+All 148 sections were assigned exactly once. The resulting allocation contains 1,448,192 training words, 182,387 validation words, and 185,740 test words.
+
+The existing character tokenizer provides 257 known training characters and supports 10,136,670 usable two-character next-character prediction windows.
+
+The split manifest records the source catalog identity, tokenizer information, assignments, and validation statistics.
+
+This establishes a reproducible foundation for the first multi-document language-model baseline. It does not yet train or update Larry's model.
+
+### Status
+
+**Experiment 089 complete.** Section assignment, tokenizer coverage, prediction-window accounting, and reproducibility checks passed. The manifest is stored locally under `data/processed/standard_ebooks/` and remains outside Git. No model weights were updated.
+
+
+## Experiment 090 — Multi-Document Count Baseline
+
+Does a count-based character language model learn useful next-character patterns across the nine-document corpus, and does using two preceding characters improve prediction over using one?
+
+### Objective
+
+Establish a count-based reference model before training a neural model on the multi-document corpus.
+
+The experiment reuses the section assignments from Experiment 089 and the character tokenizer from Experiment 078.
+
+It builds transition counts exclusively from training sections and evaluates predictions on validation and test sections.
+
+### Setup
+
+| Setting | Value |
+|---|---:|
+| Source documents | 9 |
+| Training blocks | 17,832 |
+| Training targets | 8,081,362 |
+| Vocabulary size including UNK | 258 |
+| Known training characters | 257 |
+| Distinct one-character contexts | 257 |
+| Distinct two-character contexts | 3,417 |
+| Context length | 1 and 2 |
+
+Each extracted text block is treated as an independent sequence. Context windows do not cross paragraph, dialogue, heading, or other text-block boundaries.
+
+The vocabulary is built from training text only. Unknown-character windows are excluded from the primary evaluation measurements.
+
+### Models
+
+Three count-based references are evaluated.
+
+**Global most-common character**
+
+Predict the most frequent next character observed in the training data.
+
+**Context-1**
+
+Count the character that follows each preceding character in the training data. Predict the most frequent observed next character for the current one-character context. Fall back to the global most-common character if no context count exists.
+
+**Context-2 with backoff**
+
+Count the character that follows each ordered pair of preceding characters. Predict from the exact pair when available. If that pair has no training observations, back off to the one-character context, then to the global most-common character.
+
+All counts are built from training sequences only.
+
+### Combined Results
+
+Validation:
+
+| Model | Correct predictions | Accuracy |
+|---|---:|---:|
+| Global most-common character | 178,303 / 1,016,507 | 17.541% |
+| Context-1 | 302,265 / 1,016,507 | 29.736% |
+| Context-2 with backoff | 425,227 / 1,016,507 | 41.832% |
+
+Test:
+
+| Model | Correct predictions | Accuracy |
+|---|---:|---:|
+| Global most-common character | 183,092 / 1,038,801 | 17.625% |
+| Context-1 | 308,851 / 1,038,801 | 29.731% |
+| Context-2 with backoff | 435,641 / 1,038,801 | 41.937% |
+
+Only 87 validation windows and 89 test windows required context-2 backoff to context-1. No evaluation windows required the global fallback.
+
+### Per-Document Test Results
+
+| Document | Context-1 | Context-2 | Improvement |
+|---|---:|---:|---:|
+| The Autobiography of Benjamin Franklin | 28.67% | 39.76% | +11.09 pp |
+| Meditations | 31.31% | 44.22% | +12.91 pp |
+| Narrative of the Life of Frederick Douglass | 28.90% | 39.81% | +10.91 pp |
+| On Liberty | 28.99% | 40.39% | +11.40 pp |
+| Dialogues | 30.21% | 43.29% | +13.09 pp |
+| The Origin of Species | 27.76% | 39.26% | +11.51 pp |
+| The Prince | 30.78% | 41.71% | +10.93 pp |
+| The Souls of Black Folk | 29.38% | 39.71% | +10.33 pp |
+| The Voyage of the Beagle | 29.48% | 39.08% | +9.61 pp |
+
+Context-2 outperformed context-1 on all nine books in the test split.
+
+### Document-Weighted Comparison
+
+The combined accuracy gives greater weight to documents with more prediction windows. An unweighted average across documents provides another view.
+
+| Split | Context-1 average | Context-2 average | Improvement |
+|---|---:|---:|---:|
+| Validation | 29.34% | 40.77% | +11.43 pp |
+| Test | 29.50% | 40.80% | +11.31 pp |
+
+The improvement remains substantial when every document receives equal weight. It is not explained solely by Plato's larger share of the corpus.
+
+### Reproducibility and Provenance
+
+The generated report is stored locally at:
+
+`data/processed/standard_ebooks/count_baseline_report.json`
+
+The report records:
+- Source catalog SHA-256.
+- Split manifest SHA-256.
+- Training vocabulary SHA-256.
+- Training target and context counts.
+- Combined validation and test results.
+- Per-document results.
+- Unweighted document averages.
+- Unknown-character and excluded-window counts.
+
+The report was generated twice with identical results.
+
+Its SHA-256 was:
+
+`fc5a2611d50dc89d2b1e0c0c374fd919f5ee07c6bd559d4599010d589f574118`
+
+The raw corpus, split manifest, and generated report remain local and outside Git.
+
+### Findings
+
+**1. Two-character context substantially improves next-character prediction.**
+
+Combined test accuracy increased from 29.731% with context-1 to 41.937% with context-2 and backoff.
+
+**2. The improvement occurs across all nine books.**
+
+Every document showed higher context-2 test accuracy. The improvement ranged from 9.61 to 13.09 percentage points.
+
+**3. The result is not only a consequence of the largest document.**
+
+The unweighted document-average test accuracy was 29.50% for context-1 and 40.80% for context-2.
+
+**4. Validation and test results are close.**
+
+Combined context-2 accuracy was 41.832% on validation and 41.937% on test. The difference was 0.105 percentage points.
+
+**5. Exact two-character contexts are available for almost all evaluation windows.**
+
+Only 87 validation and 89 test windows required backing off to context-1. No windows required the global fallback.
+
+**6. The count model provides a meaningful benchmark for neural training.**
+
+The count-based context-2 model establishes a reference that a neural multi-document model should be compared against using the same vocabulary, splits, prediction windows, and evaluation rules.
+
+### Limitations
+
+This experiment measures next-character prediction, not semantic understanding, reasoning, or coherent long-form generation.
+
+The corpus is heavily weighted toward Plato. Combined accuracy is therefore influenced by the number of prediction windows contributed by each document, even though the unweighted document averages provide a complementary comparison.
+
+The evaluation sections come from books that are also represented in training. The results do not measure generalization to entirely unseen authors or books.
+
+Count-based models memorize observed character-transition frequencies. They do not learn distributed representations or generalize through learned neural features in the same way as a neural language model.
+
+No neural model was trained or compared in this experiment.
+
+### Conclusion
+
+Experiment 090 established a reproducible count-based next-character prediction baseline across the nine-document corpus.
+
+The context-2 model with backoff achieved 41.937% combined test accuracy and 40.80% unweighted average accuracy across the nine documents.
+
+It outperformed context-1 on every individual book in the test split.
+
+This establishes a stronger multi-document reference for the next neural language-model experiment. A neural model will need to be evaluated on the same training, validation, and test data to make a fair comparison.
+
+### Status
+
+**Experiment 090 complete.** Training counts were built from 8,081,362 usable training windows. Validation and test evaluation passed the Experiment 089 window-count checks. Per-document results reconstruct the combined scores exactly. The saved report is reproducible and tied to the catalog, split manifest, and training vocabulary hashes. No neural model weights were updated.
