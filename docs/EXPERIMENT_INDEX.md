@@ -4,7 +4,7 @@ This index links to the numbered experiments in LARRY-AI. The sequence records t
 
 For detailed methods, results, limitations, and conclusions, see the [Project Journal](PROJECT_JOURNAL.md).
 
-**Total: 87 numbered experiments.**
+**Total: 88 numbered experiments.**
 
 ## Phase 1 — Neural-Network Foundations
 
@@ -122,6 +122,7 @@ Begin building the components Larry needs to learn from text.
 - [085 — Neural Two-Character Context](../experiments/085_neural_two_character_context/) — Compares neural next-character models using one- and two-character inputs. Neural context 2 reached 31.70% held-out accuracy, beating count-based context 1 (30.65%) but trailing count-based context 2 (44.18%).
 - [086 — Neural Two-Character Training Duration](../experiments/086_neural_two_character_training_duration/) — Extends the neural two-character model from 200 to 800 epochs. Held-out accuracy improved from 31.70% to 36.06%; the count-based context-2 model remained ahead at 44.18%.
 - [087 — Shared Character Embeddings](../experiments/087_shared_character_embeddings/) — Compares shared learned character embeddings with two-character one-hot inputs across five initializations per architecture. Shared embeddings averaged 34.29% held-out accuracy versus 31.09% for one-hot inputs, using approximately 10.3% fewer parameters.
+- [088 — Multi-Document Corpus](../experiments/088_multi_document_corpus/) — Extracts nine Standard Ebooks works into 148 sections and 24,304 structured text blocks (1,816,319 words). Preserves dialogue speakers, contributor roles, source commits, licensing, and hashes. Extraction and independent integrity checks passed. Corpus data remains local; training splits and model training have not yet been performed.
 
 ## How to Use This Index
 

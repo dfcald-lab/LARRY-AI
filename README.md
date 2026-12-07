@@ -32,7 +32,7 @@ These are long-term development goals, not claims that the system will become co
 
 - `AI_PROJECT_PLAN.md` — long-term vision and development roadmap
 - `docs/PROJECT_JOURNAL.md` — detailed research history and results
-- `docs/EXPERIMENT_INDEX.md` — index of all 87 experiments
+- `docs/EXPERIMENT_INDEX.md` — index of all 88 experiments
 - `src/` — reusable neural-network components
 - `experiments/` — numbered experiments and research scripts
 - `data/` — local datasets and processed training material
@@ -41,17 +41,20 @@ These are long-term development goals, not claims that the system will become co
 
 Experiments 001–077 investigate neural-network foundations, representation, optimization, gradients, and training dynamics.
 
-Experiments 078–087 begin the language-learning work:
+Experiments 078–088 begin the language-learning work:
 
 - Character tokenization and vocabulary.
 - Count-based character language models.
 - Neural character language models.
 - Context length and training duration.
 - Shared learned character embeddings.
+- Multi-document text extraction, structured attribution, licensing, and source provenance.
 
 Experiment 087 compared shared learned character embeddings against two-character one-hot inputs across five initializations per architecture. The embedding approach averaged 34.29% held-out accuracy versus 31.09% for one-hot inputs, with approximately 10.3% fewer parameters.
 
-The next phase is to build a broader, diverse local training corpus and a reproducible data-preparation pipeline. This will establish a foundation for longer-sequence learning and the future cognitive systems described in the project plan.
+Experiment 088 established a local multi-document corpus pipeline. It extracted nine works into 148 sections and 1,816,319 words while preserving source provenance, licensing, document structure, and contributor attribution. The corpus passed extraction and independent integrity checks. The raw and processed data remain local; no model training has occurred yet.
+
+The next step is to design document-aware training, validation, and test splits, investigate corpus balance, and prepare a controlled training dataset before training on the new material.
 
 ## Development
 

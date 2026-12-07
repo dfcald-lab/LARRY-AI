@@ -9298,3 +9298,211 @@ The count-based context-2 reference remained ahead at 44.18%. Further experiment
 ### Status
 
 **Experiment 087 complete.** All seventeen validation checks passed. Shared character embeddings achieved 34.29% average held-out accuracy across five initializations, compared with 31.09% for the one-hot baseline. The shared embedding architecture used approximately 10.3% fewer trainable parameters. The results are promising but limited to this dataset and these configurations.
+
+## Experiment 088 — Multi-Document Corpus
+
+Can a reproducible local extraction pipeline collect multiple literary and nonfiction sources while preserving document structure, authorship, licensing, and source provenance?
+
+### Objective
+
+Move beyond training on a single book and establish a reusable local corpus pipeline.
+
+The experiment collects nine Standard Ebooks repositories, follows their EPUB reading order, extracts approved text sections, and produces structured document records, plain-text files, and a source catalog.
+
+The goal is to establish a traceable data foundation for future language-model experiments.
+
+### Source Collection
+
+Nine Standard Ebooks repositories were cloned into the local raw-data directory.
+
+| Document | Author | Sections | Words |
+|---|---|---:|---:|
+| The Autobiography of Benjamin Franklin | Benjamin Franklin | 19 | 61,627 |
+| Meditations | Marcus Aurelius | 12 | 45,374 |
+| Narrative of the Life of Frederick Douglass | Frederick Douglass | 11 | 34,138 |
+| On Liberty | John Stuart Mill | 5 | 46,599 |
+| Dialogues | Plato | 24 | 1,143,424 |
+| The Origin of Species | Charles Darwin | 15 | 189,411 |
+| The Prince | Niccolò Machiavelli | 26 | 30,573 |
+| The Souls of Black Folk | W. E. B. Du Bois | 15 | 68,337 |
+| The Voyage of the Beagle | Charles Darwin | 21 | 196,836 |
+| **Total** | **9 works** | **148** | **1,816,319** |
+
+The section total consists of 147 main body sections and one separately selected authorial preface from Du Bois's *The Souls of Black Folk*.
+
+The source repositories are preserved locally. Raw and processed corpus data remain outside Git through the existing data ignore rules.
+
+### Extraction and Structure
+
+The extractor reads EPUB package metadata, follows the EPUB spine, resolves content through the manifest, and selects approved bodymatter sections.
+
+The Du Bois section `text/the-forethought.xhtml` is included separately as an `authorial_preface`. Other frontmatter and supplementary material are not automatically included.
+
+The extractor preserves:
+- Document and section identity.
+- Section order and headings.
+- Paragraphs, lists, and other supported text blocks.
+- Dialogue speaker labels where they are encoded in the EPUB structure.
+- Source filenames and source-file hashes.
+- Repository URLs and exact source Git commits.
+
+The Plato edition contains dialogue rows encoded with the `z3998:persona` semantic role. The extractor preserves speaker names and speech rather than flattening dialogue into anonymous text.
+
+The final corpus contains 9,576 dialogue blocks.
+
+The extractor skips noteref and backlink reference elements rather than treating those markers as ordinary text.
+
+### Metadata and Attribution
+
+The initial metadata extraction preserved basic titles, authors, dates, languages, and contributor names. Inspection of the original EPUB files showed that contributor roles were stored separately in metadata refinements.
+
+The metadata reader was expanded to preserve:
+- Person IDs and display names.
+- File-as names.
+- Alternate names.
+- Creator and contributor records.
+- All available MARC relator role codes and their schemes.
+- Primary author metadata.
+
+The catalog now uses schema version 1.1.
+
+The saved catalog contains 68 creator and contributor records and 143 role assignments.
+
+Three translations were explicitly recovered and verified:
+
+| Work | Author | Translator |
+|---|---|---|
+| Meditations | Marcus Aurelius | George Long |
+| Dialogues | Plato | Benjamin Jowett |
+| The Prince | Niccolò Machiavelli | W. K. Marriott |
+
+The metadata saved in the catalog was compared against the original EPUB metadata for all nine books. All fields matched.
+
+### Licensing and Provenance
+
+Each source repository includes a `LICENSE.md` file.
+
+Standard Ebooks states that the source text and artwork are believed to be in the public domain in the United States. The contributions made by Standard Ebooks contributors are dedicated to the public domain under CC0 1.0 Universal.
+
+These source statements are retained in the catalog rather than replaced with an unsupported blanket licensing claim.
+
+The catalog records:
+- Source repository URL.
+- Exact source commit.
+- License file and license text.
+- License SHA-256.
+- Source content SHA-256.
+- Processed text SHA-256.
+- Section-level source hashes.
+- Document and section counts.
+
+The catalog therefore provides a traceable record of where each work came from and which source revision was extracted.
+
+### Duplicate Review
+
+Exact repeated text blocks were counted and inspected rather than automatically removed.
+
+Plato contained 3,627 repeated blocks, mostly short conversational responses such as "Yes," "True," and "Certainly." Only two repeated passages were at least 40 characters long. Both were short dialogue lines repeated within their respective dialogues.
+
+Benjamin Franklin's work contained nine repeated blocks, and *The Origin of Species* contained four. The other six works had no repeated blocks in this exact-text comparison.
+
+These results did not provide evidence of accidental extraction duplication. No passages were removed.
+
+Natural repetition is retained because it is part of the source material and language patterns.
+
+### Results
+
+| Measurement | Result |
+|---|---:|
+| Documents | 9 |
+| Sections | 148 |
+| Structured text blocks | 24,304 |
+| Dialogue blocks | 9,576 |
+| Characters | 10,233,844 |
+| Words | 1,816,319 |
+| Creator/contributor records | 68 |
+| Role assignments | 143 |
+
+The generated output contains one JSONL file and one plain-text file per book, plus a shared catalog.
+
+### Validation
+
+The experiment passed its built-in checks for:
+- EPUB reading order and approved section selection.
+- Meditations heading normalization.
+- Plato dialogue speaker preservation.
+- Du Bois authorial preface inclusion.
+- Source and license provenance.
+- Creator and contributor identities and roles.
+- Known translator attribution.
+- Catalog schema version 1.1.
+- Original source repositories remaining unchanged.
+
+A separate integrity audit also passed.
+
+It verified that:
+- All nine structured JSONL files reconstruct their corresponding plain-text documents.
+- All 24,304 source-file hash comparisons match the original source files.
+- Document counts, section counts, block counts, character counts, and word counts match the catalog.
+- Processed text hashes match.
+- Combined source content hashes match.
+- License text and license hashes match.
+- No empty text blocks or obvious HTML markup were found.
+
+### Findings
+
+**1. A larger multi-document text collection is now available locally.**
+
+The processed corpus contains more than 1.8 million words from nine different works, moving beyond the single-book dataset used in earlier language experiments.
+
+**2. The pipeline preserves document boundaries and source identity.**
+
+Each text block has a document ID, section identity, source filename, and source reference. The catalog preserves document-level metadata.
+
+**3. Dialogue structure can be retained during extraction.**
+
+The Plato extraction demonstrates that semantic speaker information can survive the conversion from EPUB content into structured training records.
+
+**4. Attribution is part of the corpus rather than an afterthought.**
+
+Author, translator, editor, and other contributor roles are now preserved from the original EPUB metadata.
+
+**5. Repeated text should not automatically be treated as corrupted data.**
+
+The inspection of Plato demonstrates why deduplication must consider context. Repeated dialogue responses are legitimate source material.
+
+**6. Reproducibility and provenance can be checked independently of model training.**
+
+The source commits, source hashes, processed text hashes, and license records provide a basis for verifying future corpus rebuilds.
+
+### Limitations
+
+The collection contains nine works and is not a balanced sample of general language.
+
+Plato accounts for approximately 63% of all words, so the corpus is heavily weighted toward one translated collection of dialogues.
+
+The sources are historical works. Their inclusion does not establish that their claims are current, scientifically valid, or representative of modern knowledge.
+
+All nine works use English-language editions. Translations and editorial contributions need to remain distinguishable from the original authorship.
+
+The extractor focuses on structured text. It does not create a complete representation of every visual, typographic, or supplementary element in the EPUBs.
+
+No document-level training, validation, or test split has been created yet. Leakage between related sections or works must be considered when designing those splits.
+
+No model weights were updated. This experiment prepares and validates data; it does not demonstrate that Larry has learned from this corpus.
+
+### Conclusion
+
+Experiment 088 established a reproducible local multi-document corpus pipeline.
+
+Nine works were extracted into 148 sections, 24,304 structured text blocks, and 1,816,319 words. Source identity, licensing information, document structure, and contributor attribution are preserved in the generated catalog.
+
+All extraction checks and independent integrity checks passed.
+
+The corpus is a data foundation for future learning experiments, not a trained model or evidence of semantic understanding.
+
+The next step is to design document-aware training, validation, and test splits, investigate corpus balance, and prepare a controlled training dataset.
+
+### Status
+
+**Experiment 088 complete.** All built-in extraction and metadata checks passed. The independent integrity audit verified all nine documents, 24,304 source hash comparisons, processed text hashes, license records, and corpus counts. The catalog uses schema version 1.1 and preserves 68 creator/contributor records with 143 role assignments. The raw and processed corpus remains local and is not committed to Git.
