@@ -546,7 +546,7 @@ def main():
                 "training_cross_entropy": train_metrics["cross_entropy"],
                 "selected_as_best": improved,
                 "optimizer_seconds": optimizer_seconds,
-                "training_evaluation_seconds": training_evaluation_seconds,
+                "training_evaluation_seconds": training_eval_seconds,
                 "validation_seconds": validation_seconds,
             })
             if improved:
@@ -562,7 +562,7 @@ def main():
                 f"val_acc={validation['aggregate']['accuracy']:.3%} "
                 f"val_macro={validation['document_macro_average']['accuracy']:.3%} "
                 f"optimizer={optimizer_seconds:.2f}s "
-                f"train_eval={training_evaluation_seconds:.2f}s "
+                f"train_eval={training_eval_seconds:.2f}s "
                 f"val_eval={validation_seconds:.2f}s "
                 f"best_epoch={best_epoch:03d}",
                 flush=True,
