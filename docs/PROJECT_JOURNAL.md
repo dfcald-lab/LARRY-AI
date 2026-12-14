@@ -9863,3 +9863,128 @@ This establishes a stronger multi-document reference for the next neural languag
 ### Status
 
 **Experiment 090 complete.** Training counts were built from 8,081,362 usable training windows. Validation and test evaluation passed the Experiment 089 window-count checks. Per-document results reconstruct the combined scores exactly. The saved report is reproducible and tied to the catalog, split manifest, and training vocabulary hashes. No neural model weights were updated.
+
+
+## Experiment 091 — Multi-Document Neural Character Model
+
+Can a neural character model with shared learned embeddings learn useful next-character patterns from the multi-document corpus, and how does it compare with the Experiment 090 context-2 count baseline?
+
+### Objective
+
+Train the shared-embedding architecture from Experiment 087 on the same training sections, vocabulary, and usable prediction windows used by Experiments 089 and 090. Use validation loss to select a checkpoint, then reserve the test split for a final comparison.
+
+### Model Design
+
+| Setting | Value |
+|---|---:|
+| Documents | 9 |
+| Training blocks | 17,832 |
+| Training targets | 8,081,362 |
+| Known training characters | 257 |
+| Tokenizer IDs including UNK | 258 |
+| Distinct context-2 pairs | 3,417 |
+| Embedding dimension | 24 |
+| Concatenated input | 48 |
+| Hidden layer | 24 ReLU neurons |
+| Learning rate | 0.5 |
+| Embedding seed | 9101 |
+| Network seed | 9102 |
+| Training schedule | 100 epochs |
+| Validation interval | 5 epochs |
+
+Each example uses two preceding characters from the same structured text block. The model concatenates the two 24-dimensional character embeddings and passes the 48-value input through a 24-neuron ReLU layer and a linear output layer.
+
+The tokenizer IDs remain unchanged. ID 0 is reserved for UNK, while IDs 1–257 represent known characters. UNK is masked before softmax normalization: its probability is exactly zero, and the remaining probabilities are normalized across known IDs only.
+
+The model stores 13,818 parameters. The UNK embedding row contributes 24 inactive values and the UNK output neuron contributes 24 weights plus one bias. The effective parameter count is therefore 13,769.
+
+### Gradient Verification
+
+The full-batch implementation aggregates repeated context frequencies rather than processing all 8,081,362 training windows individually. Because the existing `Neuron.backward()` replaces its stored gradients, network weight and bias gradients are explicitly accumulated across contexts. The embedding table separately accumulates contributions from both context positions.
+
+Synthetic verification produced the following results:
+
+- Masked softmax assigned exactly zero probability to UNK, normalized known probabilities to one, and remained unaffected by an extreme UNK logit.
+- Aggregated-context gradients matched gradients calculated one example at a time. Maximum absolute difference was 1.110e-16 for both network and embedding gradients.
+- Finite-difference checks covered 68 network and embedding parameters. ReLU pre-activations remained away from zero. Maximum absolute gradient difference was 1.904e-11.
+
+These checks support the correctness of the masked output and gradient calculations on the synthetic test model.
+
+### Validation Pilot
+
+The 100-epoch pilot used the same deterministic initialization and configuration throughout. It evaluated training and validation metrics but did not evaluate the test split or save weights.
+
+| Checkpoint | Training loss | Validation loss | Validation accuracy | Document-macro accuracy |
+|---:|---:|---:|---:|---:|
+| Initial | 5.549886 | 5.549550 | 0.357% | 0.341% |
+| 10 | 5.008830 | 5.008640 | 17.541% | 17.502% |
+| 50 | 2.881370 | 2.884760 | 26.389% | 26.338% |
+| 90 | 2.614280 | 2.620840 | 29.890% | 29.578% |
+| 95 | 2.615320 | **2.619652** | 29.311% | 29.067% |
+| 100 | 2.616870 | 2.625560 | 29.495% | 29.156% |
+
+The lowest observed validation cross-entropy occurred at epoch 95. Epoch 90 had the highest validation accuracy, but checkpoint selection is based on validation loss, not accuracy.
+
+The global unigram reference achieved 17.541% validation accuracy and 2.992292 validation cross-entropy. The Experiment 090 context-2 count baseline achieved 41.832% validation accuracy.
+
+The neural model therefore improved substantially over the global unigram reference, reducing validation cross-entropy below the unigram loss. It did not match the context-2 count model's validation accuracy.
+
+The early training trajectory included a period in which the model predicted a space for every context. Context-sensitive top-1 predictions emerged later. At epoch 95, ten distinct characters were selected as top predictions across validation contexts; the most common prediction accounted for 32.8% of validation windows.
+
+### Runtime
+
+| Measurement | Time |
+|---|---:|
+| Optimizer across 100 epochs | 504.06 seconds |
+| Training evaluation | 28.93 seconds |
+| Validation evaluation | 57.62 seconds |
+
+The optimizer averaged approximately 5.04 seconds per epoch in this run. Evaluation time is reported separately from optimizer time.
+
+### Findings
+
+**1. The shared-embedding model learned from the larger corpus.**
+
+Validation cross-entropy fell from 5.549550 initially to 2.619652 at its best checkpoint.
+
+**2. The neural model improved over the global unigram baseline.**
+
+Its best validation cross-entropy was lower than the global unigram reference (2.619652 versus 2.992292). Validation top-1 accuracy also moved beyond the 17.541% global baseline.
+
+**3. The neural model remained behind the context-2 count baseline.**
+
+The best-loss checkpoint had 29.311% validation accuracy, compared with 41.832% for Experiment 090's context-2 model. This shows that the current neural architecture and training setup do not yet match the predictive strength of explicit two-character counts.
+
+**4. Checkpoint selection matters.**
+
+Validation loss reached its minimum at epoch 95 and increased by epoch 100. The selected checkpoint should therefore be restored from the best validation loss rather than assuming the final epoch is best.
+
+**5. The gradient aggregation shortcut is supported by numerical evidence.**
+
+Synthetic aggregate-versus-individual comparisons and finite-difference checks passed with very small numerical differences.
+
+### Limitations
+
+The results are from one deterministic initialization and do not establish stability across seeds.
+
+The task is next-character prediction. It does not establish semantic understanding, reasoning, or long-form generation ability.
+
+The validation split contains held-out sections from books represented in training. Generalization to unseen books or authors has not been measured.
+
+The architecture uses only a two-character context. Longer-range sequence information is not represented directly.
+
+The test split was not evaluated during the 100-epoch pilot. No final test accuracy or per-document test comparison is claimed in this journal entry.
+
+The generated weights and report are stored under the ignored local data directory when the complete script is run. The raw and processed corpus, weights, and report are not committed to Git.
+
+### Conclusion
+
+Experiment 091 established and validation-tested a multi-document neural character model using shared learned embeddings. The masked-softmax output policy keeps the tokenizer's 258 IDs aligned while restricting the prediction distribution to the 257 known characters.
+
+The 100-epoch validation pilot selected epoch 95 by cross-entropy, reaching 2.619652 validation loss and 29.311% validation accuracy. This improves over the global unigram reference but remains below Experiment 090's 41.832% context-2 validation accuracy.
+
+The experiment code includes the full final workflow: it rebuilds the verified data pipeline, trains the model, selects a checkpoint by validation loss, evaluates the test split only after selection, and saves weights and a report locally. The final test evaluation has not yet been run as part of the recorded pilot.
+
+### Status
+
+**Experiment 091 validation pilot complete.** Masked softmax, synthetic gradient aggregation, and finite-difference checks passed. The 100-epoch validation run completed and selected epoch 95 by validation cross-entropy. The held-out test split remains unevaluated; final test metrics and generated local weights/report are not part of this Git commit.

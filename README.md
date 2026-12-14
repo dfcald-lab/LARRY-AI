@@ -32,7 +32,7 @@ These are long-term development goals, not claims that the system will become co
 
 - `AI_PROJECT_PLAN.md` — long-term vision and development roadmap
 - `docs/PROJECT_JOURNAL.md` — detailed research history and results
-- `docs/EXPERIMENT_INDEX.md` — index of all 90 experiments
+- `docs/EXPERIMENT_INDEX.md` — index of all 91 experiments
 - `src/` — reusable neural-network components
 - `experiments/` — numbered experiments and research scripts
 - `data/` — local datasets and processed training material
@@ -60,7 +60,7 @@ Experiment 089 created a reproducible section-aware 80/10/10 split and measured 
 
 Experiment 090 established the first multi-document count-based baseline. Its context-2 model with backoff achieved 41.937% combined test accuracy and a 40.80% unweighted average across nine books, beating context-1 on every book. These results provide a reference for the first neural model trained on the broader corpus.
 
-The next step is to train a controlled multi-document neural character model using the same vocabulary, section splits, and prediction windows, then compare it directly against the count-based baseline. No neural model has been trained on this corpus yet.
+Experiment 091 begins the neural comparison using the same vocabulary, section splits, and prediction windows as Experiment 090. Its shared-embedding model completed a 100-epoch validation pilot, reaching a best validation cross-entropy of 2.619652 at epoch 95 and 29.311% validation accuracy at that selected checkpoint. The neural model improved over the global unigram reference but remained below the 41.832% context-2 count baseline. Synthetic gradient aggregation and finite-difference checks passed. The pilot did not evaluate the test split; final test results remain pending.
 
 ## Development
 
