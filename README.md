@@ -60,7 +60,7 @@ Experiment 089 created a reproducible section-aware 80/10/10 split and measured 
 
 Experiment 090 established the first multi-document count-based baseline. Its context-2 model with backoff achieved 41.937% combined test accuracy and a 40.80% unweighted average across nine books, beating context-1 on every book. These results provide a reference for the first neural model trained on the broader corpus.
 
-Experiment 091 begins the neural comparison using the same vocabulary, section splits, and prediction windows as Experiment 090. Its shared-embedding model completed a 100-epoch validation pilot, reaching a best validation cross-entropy of 2.619652 at epoch 95 and 29.311% validation accuracy at that selected checkpoint. The neural model improved over the global unigram reference but remained below the 41.832% context-2 count baseline. Synthetic gradient aggregation and finite-difference checks passed. The pilot did not evaluate the test split; final test results remain pending.
+Experiment 091 trained a shared-embedding neural character model using the same vocabulary, section splits, and prediction windows as Experiment 090. Validation selected epoch 95 by cross-entropy (2.619652). On the held-out test split, the neural model achieved 29.419% accuracy and 29.128% document-macro accuracy, below the context-2 count baseline's 41.937% and 40.804%. Gradient aggregation and finite-difference checks passed. The selected model weights and detailed report remain local; the final results are documented in the project journal.
 
 ## Development
 

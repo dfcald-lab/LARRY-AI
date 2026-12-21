@@ -9871,7 +9871,7 @@ Can a neural character model with shared learned embeddings learn useful next-ch
 
 ### Objective
 
-Train the shared-embedding architecture from Experiment 087 on the same training sections, vocabulary, and usable prediction windows used by Experiments 089 and 090. Use validation loss to select a checkpoint, then reserve the test split for a final comparison.
+Train the shared-embedding architecture from Experiment 087 on the same training sections, vocabulary, and usable prediction windows used by Experiments 089 and 090. Use validation loss to select a checkpoint, then evaluate the held-out test split.
 
 ### Model Design
 
@@ -9905,14 +9905,15 @@ The full-batch implementation aggregates repeated context frequencies rather tha
 Synthetic verification produced the following results:
 
 - Masked softmax assigned exactly zero probability to UNK, normalized known probabilities to one, and remained unaffected by an extreme UNK logit.
-- Aggregated-context gradients matched gradients calculated one example at a time. Maximum absolute difference was 1.110e-16 for both network and embedding gradients.
+- Aggregated-context gradients matched gradients calculated one example at a time. Maximum absolute difference was 2.776e-17 in the final verification of the committed implementation.
 - Finite-difference checks covered 68 network and embedding parameters. ReLU pre-activations remained away from zero. Maximum absolute gradient difference was 1.904e-11.
+- The inactive UNK embedding and output parameters received zero gradient.
 
 These checks support the correctness of the masked output and gradient calculations on the synthetic test model.
 
 ### Validation Pilot
 
-The 100-epoch pilot used the same deterministic initialization and configuration throughout. It evaluated training and validation metrics but did not evaluate the test split or save weights.
+The 100-epoch validation pilot used one deterministic initialization. It evaluated training and validation metrics but did not evaluate the test split.
 
 | Checkpoint | Training loss | Validation loss | Validation accuracy | Document-macro accuracy |
 |---:|---:|---:|---:|---:|
@@ -9923,45 +9924,77 @@ The 100-epoch pilot used the same deterministic initialization and configuration
 | 95 | 2.615320 | **2.619652** | 29.311% | 29.067% |
 | 100 | 2.616870 | 2.625560 | 29.495% | 29.156% |
 
-The lowest observed validation cross-entropy occurred at epoch 95. Epoch 90 had the highest validation accuracy, but checkpoint selection is based on validation loss, not accuracy.
+The lowest observed validation cross-entropy occurred at epoch 95. Epoch 90 had the highest observed validation accuracy, but checkpoint selection was based on validation loss.
 
 The global unigram reference achieved 17.541% validation accuracy and 2.992292 validation cross-entropy. The Experiment 090 context-2 count baseline achieved 41.832% validation accuracy.
 
-The neural model therefore improved substantially over the global unigram reference, reducing validation cross-entropy below the unigram loss. It did not match the context-2 count model's validation accuracy.
+The neural model improved substantially over the global unigram reference, reducing validation cross-entropy below the unigram loss. It did not match the context-2 count model's validation accuracy.
 
-The early training trajectory included a period in which the model predicted a space for every context. Context-sensitive top-1 predictions emerged later. At epoch 95, ten distinct characters were selected as top predictions across validation contexts; the most common prediction accounted for 32.8% of validation windows.
+The early training trajectory included a period in which the model predicted a space for every context. Context-sensitive top-1 predictions emerged later. By epoch 95, ten distinct characters were selected as top predictions across validation contexts.
 
-### Runtime
+### Final Test Evaluation
+
+After checkpoint selection was complete, the model was restored to epoch 95 and evaluated on the held-out test split.
+
+| Measurement | Neural model | Experiment 090 context-2 |
+|---|---:|---:|
+| Validation accuracy | 29.311% | 41.832% |
+| Validation document-macro accuracy | 29.067% | 40.766% |
+| Test accuracy | **29.419%** | **41.937%** |
+| Test document-macro accuracy | 29.128% | 40.804% |
+
+The neural model made 305,600 correct predictions across 1,038,801 usable test windows. Its test cross-entropy was 2.612059. Its document-macro test cross-entropy was 2.601005.
+
+The aggregate test accuracy difference was -12.52 percentage points. The document-macro accuracy difference was -11.68 percentage points.
+
+#### Per-Document Test Results
+
+| Document | Neural | Count context-2 | Difference |
+|---|---:|---:|---:|
+| The Autobiography of Benjamin Franklin | 27.407% | 39.765% | -12.36 pp |
+| Meditations | 31.015% | 44.219% | -13.20 pp |
+| Narrative of the Life of Frederick Douglass | 28.305% | 39.809% | -11.50 pp |
+| On Liberty | 29.081% | 40.391% | -11.31 pp |
+| Dialogues | 29.928% | 43.291% | -13.36 pp |
+| The Origin of Species by Means of Natural Selection, or the Preservation of Favoured Races in the Struggle for Life | 27.302% | 39.262% | -11.96 pp |
+| The Prince | 30.771% | 41.712% | -10.94 pp |
+| The Souls of Black Folk: Essays and Sketches | 29.145% | 39.706% | -10.56 pp |
+| The Voyage of the Beagle | 29.197% | 39.082% | -9.89 pp |
+
+The count context-2 model outperformed the neural model on all nine books. The result is consistent across the combined test accuracy and the unweighted document average.
+
+### Final Run Runtime
 
 | Measurement | Time |
 |---|---:|
-| Optimizer across 100 epochs | 504.06 seconds |
-| Training evaluation | 28.93 seconds |
-| Validation evaluation | 57.62 seconds |
+| Optimizer across 100 epochs | 798.38 seconds |
+| Training evaluation | 49.47 seconds |
+| Validation evaluation | 96.03 seconds |
+| Training-loop wall time | 943.98 seconds |
 
-The optimizer averaged approximately 5.04 seconds per epoch in this run. Evaluation time is reported separately from optimizer time.
+The optimizer averaged approximately 7.98 seconds per epoch in the final run. Evaluation time is reported separately from optimizer time.
 
 ### Findings
 
 **1. The shared-embedding model learned from the larger corpus.**
 
-Validation cross-entropy fell from 5.549550 initially to 2.619652 at its best checkpoint.
+Validation cross-entropy fell from 5.549550 initially to 2.619652 at its best checkpoint. The model also improved beyond the global unigram reference.
 
-**2. The neural model improved over the global unigram baseline.**
+**2. The neural model did not match the count-based context-2 baseline.**
 
-Its best validation cross-entropy was lower than the global unigram reference (2.619652 versus 2.992292). Validation top-1 accuracy also moved beyond the 17.541% global baseline.
+Test accuracy was 29.419% for the neural model and 41.937% for the count context-2 model. The count model won on all nine documents.
 
-**3. The neural model remained behind the context-2 count baseline.**
+**3. Checkpoint selection matters.**
 
-The best-loss checkpoint had 29.311% validation accuracy, compared with 41.832% for Experiment 090's context-2 model. This shows that the current neural architecture and training setup do not yet match the predictive strength of explicit two-character counts.
+Validation loss reached its minimum at epoch 95 and increased by epoch 100. The selected checkpoint was restored using validation loss, not chosen by test performance.
 
-**4. Checkpoint selection matters.**
-
-Validation loss reached its minimum at epoch 95 and increased by epoch 100. The selected checkpoint should therefore be restored from the best validation loss rather than assuming the final epoch is best.
-
-**5. The gradient aggregation shortcut is supported by numerical evidence.**
+**4. The gradient aggregation shortcut is supported by numerical evidence.**
 
 Synthetic aggregate-versus-individual comparisons and finite-difference checks passed with very small numerical differences.
+
+**5. The result identifies a limitation of this particular neural setup.**
+
+The current two-character feed-forward architecture, training configuration, and single initialization did not learn a predictor as accurate as explicit context counts. This is a useful result for deciding what to investigate next; it does not establish that neural language models generally cannot outperform count models.
 
 ### Limitations
 
@@ -9969,22 +10002,22 @@ The results are from one deterministic initialization and do not establish stabi
 
 The task is next-character prediction. It does not establish semantic understanding, reasoning, or long-form generation ability.
 
-The validation split contains held-out sections from books represented in training. Generalization to unseen books or authors has not been measured.
+The validation and test splits contain held-out sections from books represented in training. Generalization to unseen books or authors has not been measured.
 
 The architecture uses only a two-character context. Longer-range sequence information is not represented directly.
 
-The test split was not evaluated during the 100-epoch pilot. No final test accuracy or per-document test comparison is claimed in this journal entry.
+The corpus is heavily weighted toward Plato, so combined accuracy is influenced by document size. The document-macro average provides a complementary view.
 
-The generated weights and report are stored under the ignored local data directory when the complete script is run. The raw and processed corpus, weights, and report are not committed to Git.
+The generated weights and report are stored under the ignored local data directory. The raw and processed corpus, weights, and report are not committed to Git.
 
 ### Conclusion
 
-Experiment 091 established and validation-tested a multi-document neural character model using shared learned embeddings. The masked-softmax output policy keeps the tokenizer's 258 IDs aligned while restricting the prediction distribution to the 257 known characters.
+Experiment 091 established and evaluated a multi-document neural character model using shared learned embeddings. The masked-softmax output policy keeps the tokenizer's 258 IDs aligned while restricting the prediction distribution to the 257 known characters.
 
-The 100-epoch validation pilot selected epoch 95 by cross-entropy, reaching 2.619652 validation loss and 29.311% validation accuracy. This improves over the global unigram reference but remains below Experiment 090's 41.832% context-2 validation accuracy.
+Validation selected epoch 95 by cross-entropy, reaching 2.619652 validation loss and 29.311% validation accuracy. On the held-out test split, the selected model achieved 29.419% accuracy and 29.128% document-macro accuracy. Experiment 090's context-2 count baseline achieved 41.937% aggregate test accuracy and 40.804% document-macro accuracy. The count model outperformed the neural model on all nine books.
 
-The experiment code includes the full final workflow: it rebuilds the verified data pipeline, trains the model, selects a checkpoint by validation loss, evaluates the test split only after selection, and saves weights and a report locally. The final test evaluation has not yet been run as part of the recorded pilot.
+The neural model improved substantially over the global unigram reference, but this architecture and training setup did not match the predictive strength of explicit context counts. The final weights and report were generated and verified locally.
 
 ### Status
 
-**Experiment 091 validation pilot complete.** Masked softmax, synthetic gradient aggregation, and finite-difference checks passed. The 100-epoch validation run completed and selected epoch 95 by validation cross-entropy. The held-out test split remains unevaluated; final test metrics and generated local weights/report are not part of this Git commit.
+**Experiment 091 complete.** Masked softmax, synthetic gradient aggregation, and finite-difference checks passed. The 100-epoch run selected epoch 95 by validation cross-entropy, then evaluated the held-out test split. The neural model achieved 29.419% test accuracy versus 41.937% for the Experiment 090 context-2 count baseline, which outperformed it on all nine books. Final model weights and report were verified locally and remain ignored by Git.

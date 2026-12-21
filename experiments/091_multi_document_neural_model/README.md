@@ -35,14 +35,14 @@ Epoch 95 had the lowest validation cross-entropy and is therefore the validation
 
 The pilot showed an early collapse to predicting the space character, followed by gradual recovery. By epoch 95, ten different characters were selected as the top prediction across validation contexts. The run remained numerically finite.
 
-Timing for the 100-epoch pilot: optimizer 504.06 seconds; training evaluation 28.93 seconds; validation evaluation 57.62 seconds.
+Timing for the initial validation-only pilot: optimizer 504.06 seconds; training evaluation 28.93 seconds; validation evaluation 57.62 seconds. The final complete run is timed separately below.
 
 ## Verification
 
 The following synthetic checks were run during development:
 
 - Masked softmax gives UNK probability zero, known probabilities sum to one, and an extreme UNK logit does not affect known-token probabilities.
-- Aggregated-context and per-example gradients matched for both network and embedding parameters; maximum absolute difference was 1.110e-16.
+- Aggregated-context and per-example gradients matched for both network and embedding parameters; maximum absolute difference was 2.776e-17 in the final verification of the committed implementation.
 - Finite differences checked 68 network and embedding parameters with ReLU activations away from zero; maximum absolute gradient difference was 1.904e-11.
 
 ## Running the complete experiment
@@ -57,9 +57,49 @@ The script rebuilds training counts from training sections, selects a checkpoint
 
 The corpus, generated model weights, and report are local and ignored by Git. Do not add the corpus or generated model files to the repository.
 
-## Current evidence boundary
+## Final test evaluation
 
-The validation pilot is complete. Its test split was deliberately not evaluated during pilot work. The final held-out test metrics and generated model/report are therefore not included in this commit. The complete script performs that final evaluation when run against the local corpus.
+The complete 100-epoch run finished successfully. The checkpoint was selected using validation cross-entropy, and the held-out test split was evaluated only after that selection.
+
+| Measurement | Neural model | Experiment 090 context-2 |
+|---|---:|---:|
+| Validation accuracy | 29.311% | 41.832% |
+| Validation document-macro accuracy | 29.067% | 40.766% |
+| Test accuracy | **29.419%** | **41.937%** |
+| Test document-macro accuracy | 29.128% | 40.804% |
+
+The selected checkpoint was epoch 95, with validation cross-entropy 2.619652. Its test cross-entropy was 2.612059. It made 305,600 correct predictions across 1,038,801 usable test windows.
+
+### Test results by document
+
+| Document | Neural | Count context-2 | Difference |
+|---|---:|---:|---:|
+| The Autobiography of Benjamin Franklin | 27.407% | 39.765% | -12.36 pp |
+| Meditations | 31.015% | 44.219% | -13.20 pp |
+| Narrative of the Life of Frederick Douglass | 28.305% | 39.809% | -11.50 pp |
+| On Liberty | 29.081% | 40.391% | -11.31 pp |
+| Dialogues | 29.928% | 43.291% | -13.36 pp |
+| The Origin of Species | 27.302% | 39.262% | -11.96 pp |
+| The Prince | 30.771% | 41.712% | -10.94 pp |
+| The Souls of Black Folk | 29.145% | 39.706% | -10.56 pp |
+| The Voyage of the Beagle | 29.197% | 39.082% | -9.89 pp |
+
+The count context-2 model outperformed the neural model on all nine documents. The aggregate test difference was -12.52 percentage points; the document-macro difference was -11.68 percentage points.
+
+### Final run timing
+
+| Measurement | Time |
+|---|---:|
+| Optimizer across 100 epochs | 798.38 seconds |
+| Training evaluation | 49.47 seconds |
+| Validation evaluation | 96.03 seconds |
+| Training-loop wall time | 943.98 seconds |
+
+The final report records the exact catalog, split-manifest, vocabulary, and Experiment 090 report hashes. The selected weights' SHA-256 is:
+
+`ae089debecd2ce3814a436751c3ec1c22703a942db2a59fc7dc47aeb2934eccd`
+
+The report and model weights were parsed and verified locally. All nine test documents were represented, and per-document counts reconstructed the aggregate results.
 
 ## Limitations
 
