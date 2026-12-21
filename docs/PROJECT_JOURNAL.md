@@ -10021,3 +10021,138 @@ The neural model improved substantially over the global unigram reference, but t
 ### Status
 
 **Experiment 091 complete.** Masked softmax, synthetic gradient aggregation, and finite-difference checks passed. The 100-epoch run selected epoch 95 by validation cross-entropy, then evaluated the held-out test split. The neural model achieved 29.419% test accuracy versus 41.937% for the Experiment 090 context-2 count baseline, which outperformed it on all nine books. Final model weights and report were verified locally and remain ignored by Git.
+
+## Experiment 092 — Three-Character Count Baseline
+
+Can a count-based character model improve next-character prediction by using three preceding characters instead of two, while preserving the same evaluation windows and a fair comparison with Experiment 090?
+
+### Objective
+
+Extend the Experiment 090 multi-document count baseline from two-character to three-character contexts. Keep the tokenizer, training sections, validation sections, test sections, unknown-character policy, tie-breaking rule, and usable evaluation windows unchanged. Use hierarchical backoff so every window scored by Experiment 090 remains scoreable when a three-character history is unavailable or unseen.
+
+### Prediction Method
+
+For a target character following the history `a b c`, the model chooses the most frequent next character from the longest available context:
+
+1. Exact three-character context `(a, b, c)`.
+2. If unseen, two-character context `(b, c)`.
+3. If unseen, one-character context `(c)`.
+4. If unseen, the global most frequent training character.
+
+Ties are resolved by the lowest token ID, matching Experiment 090. Counts are built from training sections only. Context windows never cross extracted JSONL text-block boundaries. A missing or unknown third history character triggers backoff rather than excluding an otherwise usable window. Only windows with known two-character context and known target are scored, preserving Experiment 090's evaluation set.
+
+### Training Data and Context Coverage
+
+| Measurement | Value |
+|---|---:|
+| Documents | 9 |
+| Training blocks | 17,832 |
+| Training targets scored by the Experiment 090 policy | 8,081,362 |
+| Targets with three-character history | 8,063,598 |
+| Vocabulary IDs including UNK | 258 |
+| Distinct one-character contexts | 257 |
+| Distinct two-character contexts | 3,417 |
+| Distinct three-character contexts | 21,467 |
+
+### Aggregate Results
+
+| Split / metric | Global | Context-1 | Context-2 | Context-3 with backoff |
+|---|---:|---:|---:|---:|
+| Validation accuracy | 17.541% | 29.736% | 41.832% | **53.018%** |
+| Test accuracy | 17.625% | 29.731% | 41.937% | **52.904%** |
+| Test document-macro accuracy | — | 29.496% | 40.804% | **51.184%** |
+
+Context-3 improved over context-2 by 11.186 percentage points on validation, 10.967 percentage points on combined test accuracy, and 10.380 percentage points on the unweighted document-macro test average.
+
+The test result represents 549,570 correct predictions out of 1,038,801 usable windows, compared with 435,641 correct predictions for context-2. The combined evaluation uses the same windows as Experiment 090.
+
+### Test Results by Document
+
+| Document | Context-2 | Context-3 | Improvement |
+|---|---:|---:|---:|
+| The Autobiography of Benjamin Franklin | 39.765% | 49.224% | +9.460 pp |
+| Meditations | 44.219% | 53.813% | +9.593 pp |
+| Narrative of the Life of Frederick Douglass | 39.809% | 48.813% | +9.004 pp |
+| On Liberty | 40.391% | 52.413% | +12.022 pp |
+| Dialogues | 43.291% | 54.458% | +11.167 pp |
+| The Origin of Species by Means of Natural Selection, or the Preservation of Favoured Races in the Struggle for Life | 39.262% | 51.646% | +12.385 pp |
+| The Prince | 41.712% | 51.547% | +9.835 pp |
+| The Souls of Black Folk: Essays and Sketches | 39.706% | 50.267% | +10.561 pp |
+| The Voyage of the Beagle | 39.082% | 48.476% | +9.394 pp |
+
+Context-3 improved on all nine documents. The smallest gain was 9.004 percentage points; the largest was 12.385 percentage points. The result is therefore not limited to the combined score or driven only by the largest document.
+
+### Backoff Behavior
+
+On the 1,038,801 usable test windows:
+
+| Prediction route | Windows |
+|---|---:|
+| Exact three-character context | 1,035,666 |
+| Backoff to two-character context | 3,046 |
+| Backoff to one-character context | 89 |
+| Backoff to global frequency | 0 |
+
+The exact three-character context handled approximately 99.70% of test windows. The report separately records 2,517 windows with missing or unknown third-character history and 618 windows with known but unseen three-character history. The backoff route totals reconstruct the complete usable test set.
+
+### Verification
+
+The complete run passed the following checks:
+
+- Synthetic tests verified exact three-character matches, each backoff level, missing third-character history, and tie-breaking compatibility with Experiment 090.
+- The tokenizer vocabulary matched Experiment 089 and Experiment 090.
+- Corpus catalog, split-manifest, vocabulary, and Experiment 090 report hashes were checked and recorded.
+- Training targets matched the Experiment 089 split audit and Experiment 090 report.
+- Recreated context-1 and context-2 validation and test results matched Experiment 090 exactly.
+- Usable validation and test windows matched Experiment 089/090.
+- Per-document counts reconstructed aggregate counts for all evaluation metrics.
+- Text blocks were evaluated independently; training counts used training sections only.
+
+### Provenance
+
+| Input | SHA-256 |
+|---|---|
+| Corpus catalog | `9f42879e5413cc3b08c840b254b9424ecbf6223c4528eb184c705d7cf0f42444` |
+| Section split manifest | `3f8b4456abf1aa28a7e8d0f8f6b369aed820856fa1bfd885ef91be37ccfa565f` |
+| Vocabulary | `8f6dbb8ae62c527673121380b31fdc64bd7de08164f87440747c741ee160c6c2` |
+| Experiment 090 report | `fc5a2611d50dc89d2b1e0c0c374fd919f5ee07c6bd559d4599010d589f574118` |
+
+The detailed JSON report is generated locally at `data/processed/standard_ebooks/experiment_092_report.json` and is ignored by Git. The raw corpus and processed data remain local.
+
+### Findings
+
+**1. One additional character of history materially improved prediction.**
+
+Context-3 reached 52.904% combined test accuracy, 10.967 percentage points above context-2. The document-macro gain was 10.380 percentage points.
+
+**2. The improvement appeared across every book.**
+
+All nine documents improved, with gains between 9.004 and 12.385 percentage points. This supports the conclusion that the third character provides useful predictive information across this corpus.
+
+**3. The comparison preserved the Experiment 090 baseline.**
+
+Experiment 092 reproduced context-1 and context-2 results exactly on both validation and test sets. The same 1,038,801 usable test windows were scored, so the improvement is not caused by changing the evaluation population.
+
+**4. Three-character contexts were available for almost all test windows.**
+
+An exact three-character context handled 1,035,666 of the 1,038,801 test windows. Only 3,135 predictions used a shorter-context fallback.
+
+### Limitations
+
+The evaluation holds out sections from books represented in training. Generalization to completely unseen books or authors has not been measured.
+
+This experiment measures next-character prediction. It does not establish semantic understanding, reasoning, or long-form generation ability.
+
+The model is a deterministic maximum-frequency count predictor with backoff. It does not learn distributed representations or demonstrate that a neural model can use longer context effectively.
+
+The corpus contains nine works and is unevenly weighted by document size. Combined accuracy is influenced by the large Dialogues test set; the document-macro average provides a complementary comparison.
+
+### Conclusion
+
+Experiment 092 shows that three-character context provides substantially more predictive information than two-character context for this multi-document character-prediction task. Context-3 with hierarchical backoff achieved 52.904% test accuracy and 51.184% document-macro accuracy, improving over context-2 on all nine books. Because the experiment reproduced Experiment 090's context-1 and context-2 results exactly and scored the same windows, the comparison provides a reliable stronger count-based reference for future neural sequence experiments.
+
+This result motivates testing whether a neural architecture with a longer input history can learn to use the additional context. It does not establish that neural models cannot do so.
+
+### Status
+
+**Experiment 092 complete.** Synthetic backoff checks, corpus and vocabulary integrity checks, exact Experiment 090 baseline reproduction, window-count checks, and per-document reconstruction checks passed. Final validation and held-out test evaluation completed. The report remains local and ignored by Git.

@@ -41,7 +41,7 @@ These are long-term development goals, not claims that the system will become co
 
 Experiments 001–077 investigate neural-network foundations, representation, optimization, gradients, and training dynamics.
 
-Experiments 078–090 begin the language-learning work:
+Experiments 078–092 establish the language-learning foundations and first multi-document evaluations:
 
 - Character tokenization and vocabulary.
 - Count-based character language models.
@@ -54,13 +54,15 @@ Experiments 078–090 begin the language-learning work:
 
 Experiment 087 compared shared learned character embeddings against two-character one-hot inputs across five initializations per architecture. The embedding approach averaged 34.29% held-out accuracy versus 31.09% for one-hot inputs, with approximately 10.3% fewer parameters.
 
-Experiment 088 established a local multi-document corpus pipeline. It extracted nine works into 148 sections and 1,816,319 words while preserving source provenance, licensing, document structure, and contributor attribution. The corpus passed extraction and independent integrity checks. The raw and processed data remain local; no model training has occurred yet.
+Experiment 088 established a local multi-document corpus pipeline. It extracted nine works into 148 sections and 1,816,319 words while preserving source provenance, licensing, document structure, and contributor attribution. The corpus passed extraction and independent integrity checks. The raw and processed data remain local and are reused by the later count-based and neural experiments.
 
-Experiment 089 created a reproducible section-aware 80/10/10 split and measured tokenizer coverage and more than 10.1 million usable two-character prediction windows. The split keeps complete sections together and the vocabulary is built from training data only. No model training has occurred on this corpus yet.
+Experiment 089 created a reproducible section-aware 80/10/10 split and measured tokenizer coverage and more than 10.1 million usable two-character prediction windows. The split keeps complete sections together and the vocabulary is built from training data only. Experiments 090–092 reuse this split for count-based and neural model evaluation.
 
 Experiment 090 established the first multi-document count-based baseline. Its context-2 model with backoff achieved 41.937% combined test accuracy and a 40.80% unweighted average across nine books, beating context-1 on every book. These results provide a reference for the first neural model trained on the broader corpus.
 
 Experiment 091 trained a shared-embedding neural character model using the same vocabulary, section splits, and prediction windows as Experiment 090. Validation selected epoch 95 by cross-entropy (2.619652). On the held-out test split, the neural model achieved 29.419% accuracy and 29.128% document-macro accuracy, below the context-2 count baseline's 41.937% and 40.804%. Gradient aggregation and finite-difference checks passed. The selected model weights and detailed report remain local; the final results are documented in the project journal.
+
+Experiment 092 extended the multi-document count baseline to three-character contexts with backoff to two-character, one-character, and global counts. On the same 1,038,801 held-out test windows, context-3 reached 52.904% accuracy and 51.184% document-macro accuracy, improving on context-2 by 10.967 and 10.380 percentage points respectively. All nine books improved. The run reproduced Experiment 090's context-1 and context-2 results exactly; the detailed report remains local.
 
 ## Development
 
