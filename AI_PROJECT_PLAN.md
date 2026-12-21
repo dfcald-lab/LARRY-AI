@@ -114,6 +114,25 @@ Study longer sequences, alternative tokenization methods, recurrent approaches, 
 
 Implement important components from scratch where practical.
 
+### Immediate Research Direction — Context Length and Efficiency
+
+Before selecting a fixed history length for neural sequence learning, investigate how predictive value and computational cost change as the number of preceding characters increases.
+
+The next count-based study should compare progressively longer character contexts, starting with the lengths already measured and extending them in controlled steps. Keep the tokenizer, training data, validation data, test data, and usable prediction windows consistent. Use a clearly defined suffix-backoff policy so a longer context does not silently remove otherwise scoreable examples.
+
+For each context length, measure:
+
+- Combined and document-macro prediction accuracy.
+- Number of distinct contexts and the distribution of how often each context appears in training.
+- Exact-context coverage, unseen-context backoffs, and missing-history backoffs.
+- Count-table memory use, count-building time, and evaluation time.
+
+Longer context is not automatically better. As histories become more specific, context counts can become sparse; a context observed only once may not provide a dependable prediction. Later comparisons should investigate minimum-support rules or smoothing as separate, controlled choices rather than quietly changing the baseline.
+
+Use validation results to identify an efficient trade-off: the smallest context length that achieves accuracy close to the best observed validation result, while accounting for memory and runtime. Define the selection rule before looking at final test results, then use the held-out test split for final confirmation.
+
+After the count-based context-length behavior is understood, use the findings to design neural sequence experiments. Test whether a neural model can use the useful history efficiently, rather than assuming the longest count-model context should automatically become the neural input length.
+
 ### Phase 6 — Language Model Development
 
 Train and evaluate increasingly capable local language models using reproducible datasets and experiments.
